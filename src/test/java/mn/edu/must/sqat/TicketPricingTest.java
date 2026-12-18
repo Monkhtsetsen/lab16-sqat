@@ -160,4 +160,15 @@ class TicketPricingTest {
             () -> tp.finalPrice(18, false, groupSize)
         );
     }
+
+    // PR #2: weekendCostsMore зөвхөн чиглэлийг (>) шалгадаг сул тест.
+    // Энэ тест нэмэгдлийн ХЭМЖЭЭГ (яг 20%) шалгаж, bug #3 шиг алдааг барина.
+    @Test
+    @DisplayName("finalPrice: weekend нэмэгдэл яг 20%")
+    void weekendSurchargeIsExactlyTwentyPercent() {
+        int weekday = tp.finalPrice(30, false, 1);
+        int weekend = tp.finalPrice(30, true, 1);
+        assertEquals(12000, weekend);
+        assertEquals(weekday / 5, weekend - weekday);
+    }
 }
