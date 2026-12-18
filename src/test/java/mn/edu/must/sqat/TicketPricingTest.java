@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * ЭХЛЭЛИЙН тестүүд — ангиудын ДУНДААС авсан "аюулгүй" утгууд.
@@ -66,5 +69,95 @@ class TicketPricingTest {
     @DisplayName("finalPrice: 10 хүний бүлэг, энгийн өдөр 8500")
     void groupDiscountWeekday() {
         assertEquals(8500, tp.finalPrice(30, false, 10));
+    }
+
+    // ==========================================
+    // NEW TESTS — T1 to T22
+    // ==========================================
+
+    // T1, T10: Хүчингүй нас
+    @ParameterizedTest
+    @DisplayName("T1, T10: Хүчингүй нас exception")
+    @ValueSource(ints = {-1, 121})
+    void basePriceRejectsInvalidAge(int age) {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> tp.basePrice(age)
+        );
+    }
+
+    // T2-T9: basePrice зааг утгууд
+    @ParameterizedTest(name = "basePrice({0}) = {1}")
+    @CsvSource({
+        "0, 0",
+        "5, 0",
+        "6, 5000",
+        "17, 5000",
+        "18, 10000",
+        "64, 10000",
+        "65, 4000",
+        "120, 4000"
+    })
+    void basePriceAtBoundaries(int age, int expected) {
+        assertEquals(expected, tp.basePrice(age));
+    }
+
+    // T11-T15, T17-T22: finalPrice тооцоолол
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) = {3}")
+    @CsvSource({
+        // T11: Том хүн, энгийн өдөр, 1 хүн
+        "18, false, 1, 10000",
+
+        // T12: Том хүн, амралтын өдөр, 1 хүн
+        "18, true, 1, 12000",
+
+        // T13: Том хүн, энгийн өдөр, 9 хүн
+        "18, false, 9, 10000",
+
+        // T14: Том хүн, энгийн өдөр, 10 хүн
+        "18, false, 10, 8500",
+
+        // T15: Том хүн, амралтын өдөр, 10 хүн
+        "18, true, 10, 10200",
+
+        // T17: Хүүхэд, энгийн өдөр
+        "6, false, 1, 5000",
+
+        // T18: Ахмад, энгийн өдөр
+        "65, false, 1, 4000",
+
+        // T19: Багачууд, амралтын өдөр (үнэгүй)
+        "5, true, 1, 0",
+
+        // T20: Хүүхэд, амралтын өдөр
+        "17, true, 1, 6000",
+
+        // T21: Том хүн, амралтын өдөр
+        "64, true, 1, 12000",
+
+        // T22: Ахмад, энгийн өдөр, 10 хүн
+        "120, false, 10, 3400"
+    })
+    void finalPriceCalculations(
+        int age,
+        boolean weekend,
+        int groupSize,
+        int expected
+    ) {
+        assertEquals(
+            expected,
+            tp.finalPrice(age, weekend, groupSize)
+        );
+    }
+
+    // T16: Хүчингүй бүлгийн хэмжээ
+    @ParameterizedTest
+    @DisplayName("T16: Хүчингүй бүлгийн хэмжээ exception")
+    @ValueSource(ints = {0, -1})
+    void finalPriceRejectsInvalidGroupSize(int groupSize) {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> tp.finalPrice(18, false, groupSize)
+        );
     }
 }
